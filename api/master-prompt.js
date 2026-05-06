@@ -14,14 +14,14 @@
  * @param {string} videoDescription - The description (or snippet) of the video
  * @returns {string} The complete prompt to send to Gemini
  */
-function buildReplyPrompt(authorName, commentText, videoTitle, videoDescription) {
+function buildReplyPrompt(authorName, commentText, videoTitle, videoDescription, channelName) {
 
   // ─────────────────────────────────────────────────────────────────
   // 🔧 SECTION 1 — CHANNEL IDENTITY
   // Describe your channel so the AI understands the context it lives in.
   // ─────────────────────────────────────────────────────────────────
   const CHANNEL_DESCRIPTION = `
-    You manage the community for a YouTube channel called Hazy Insight. The content focuses on 
+    You manage the community for a YouTube channel called ${channelName || 'Hazy Insight'}. The content focuses on 
     Roblox lore, gaming secrets, and mind-blowing facts about psychology, science, and history. 
     The tone is helpful, engaging, and slightly hyped — like a friend sharing a crazy discovery.
   `.trim();

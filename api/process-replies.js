@@ -3,6 +3,7 @@ const { google } = require('googleapis');
 const { createClient } = require('@supabase/supabase-js');
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 const { buildReplyPrompt } = require('./master-prompt');
+const { sendDiscordAlert } = require('./notifier');
 
 // Helper function to pause the script so we don't hit the Gemini API rate limit
 const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
@@ -11,26 +12,51 @@ const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_KEY);
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
-const oauth2Client = new google.auth.OAuth2(
-  process.env.YOUTUBE_CLIENT_ID,
-  process.env.YOUTUBE_CLIENT_SECRET
-);
-oauth2Client.setCredentials({ refresh_token: process.env.YOUTUBE_REFRESH_TOKEN });
-const youtube = google.youtube({ version: 'v3', auth: oauth2Client });
+async function getAccountMap() {
+  const tokens = (process.env.YOUTUBE_REFRESH_TOKENS || process.env.YOUTUBE_REFRESH_TOKEN || '').split(',').filter(t => !!t);
+  const accountMap = {};
+
+  for (const token of tokens) {
+    try {
+      const oauth2Client = new google.auth.OAuth2(
+        process.env.YOUTUBE_CLIENT_ID,
+        process.env.YOUTUBE_CLIENT_SECRET
+      );
+      oauth2Client.setCredentials({ refresh_token: token.trim() });
+      const youtube = google.youtube({ version: 'v3', auth: oauth2Client });
+      
+      const channelInfo = await youtube.channels.list({ part: 'id', mine: true });
+      if (channelInfo.data.items && channelInfo.data.items.length > 0) {
+        const channelId = channelInfo.data.items[0].id;
+        accountMap[channelId] = youtube;
+      }
+    } catch (e) {
+      console.error(`⚠️ Could not initialize account for token ${token.substring(0, 10)}...: ${e.message}`);
+    }
+  }
+  return accountMap;
+}
 
 async function processReplies() {
   console.log('🤖 Bot waking up to check the queue...');
 
   try {
-    // 2. Fetch comments that are ready (status: pending AND time has passed)
-    // We limit to 5 per run to ensure the script doesn't time out on the server
+    const accountMap = await getAccountMap();
+    const availableChannelIds = Object.keys(accountMap);
+
+    if (availableChannelIds.length === 0) {
+      console.error('❌ No valid YouTube accounts found. Check your tokens.');
+      return;
+    }
+
+    // 2. Fetch comments that are ready
     const { data: pendingComments, error } = await supabase
       .from('comments_queue')
       .select('*')
       .eq('status', 'pending')
       .lt('retry_count', 3)
       .lte('scheduled_time', new Date().toISOString())
-      .limit(5); 
+      .limit(10); 
 
     if (error) throw error;
 
@@ -42,25 +68,26 @@ async function processReplies() {
     console.log(`🚀 Found ${pendingComments.length} comment(s) ready to process!`);
 
     for (const comment of pendingComments) {
-      // 3. Inner try-catch so one bad comment doesn't crash the whole bot
       try {
         console.log(`\n💬 Processing comment from ${comment.author_name}...`);
 
-        // STEP A: Lock the comment immediately so no other script double-posts
+        // Identify the correct YouTube client
+        let youtube = accountMap[comment.target_channel_id];
+        
+        // Fallback for legacy comments without target_channel_id
+        if (!youtube) {
+          console.log(`⚠️ No specific account found for channel ${comment.target_channel_id}. Using first available account.`);
+          youtube = accountMap[availableChannelIds[0]];
+        }
+
+        // STEP A: Lock the comment
         await supabase
           .from('comments_queue')
           .update({ status: 'processing' })
-          .eq('id', comment.id)
-          .select();
+          .eq('id', comment.id);
 
-        // STEP B: Generate AI Response (Model Cascade)
-        // Updated for 2026 environment: Using Gemini 2.5 and 3 models
-        const modelsToTry = [
-          "gemini-2.5-flash", 
-          "gemini-3-flash-preview", 
-          "gemini-2.0-flash",
-          "gemini-flash-latest"
-        ];
+        // STEP B: Generate AI Response
+        const modelsToTry = ["gemini-2.5-flash", "gemini-3-flash-preview", "gemini-2.0-flash"];
         let aiReplyText = "";
         let successfulModel = "";
 
@@ -72,23 +99,18 @@ async function processReplies() {
               comment.author_name, 
               comment.original_text,
               comment.video_title,
-              comment.video_description
+              comment.video_description,
+              comment.target_channel_name
             );
 
             const result = await model.generateContent(prompt);
             aiReplyText = result.response.text().trim();
-            
             if (aiReplyText) {
               successfulModel = modelName;
               break; 
             }
           } catch (modelError) {
-            if (modelError.message.includes('429')) {
-              console.error(`⚠️ ${modelName} is busy (Rate Limit/Quota). Skipping to next model...`);
-            } else {
-              console.error(`⚠️ ${modelName} failed:`, modelError.message);
-            }
-            // Continue to next model in the cascade
+            console.error(`⚠️ ${modelName} failed:`, modelError.message);
           }
         }
 
@@ -113,13 +135,11 @@ async function processReplies() {
           .from('comments_queue')
           .update({ 
             status: 'replied',
-            reply_text: aiReplyText // Log the text we actually sent
+            reply_text: aiReplyText 
           })
-          .eq('id', comment.id)
-          .select();
+          .eq('id', comment.id);
 
         console.log(`✅ Reply successfully posted! (ID: ${newCommentId})`);
-        console.log(`🔗 Verification Link: https://www.youtube.com/comment?lc=${newCommentId}`);
 
       } catch (innerError) {
         console.error(`⚠️ Error with comment ${comment.id}:`, innerError.message);
@@ -133,11 +153,14 @@ async function processReplies() {
             status: newStatus,
             retry_count: newRetryCount 
           })
-          .eq('id', comment.id)
-          .select();
+          .eq('id', comment.id);
+
+        // DISCORD ALERT: If it just failed for the 3rd time
+        if (newStatus === 'failed') {
+          await sendDiscordAlert(`Youtube-ai-bot error: Failed to reply to ${comment.author_name} after 3 attempts. Error: ${innerError.message}`);
+        }
       }
 
-      // STEP E: 15-second breathing room for the API
       console.log('⏳ Waiting 15 seconds for rate limits...');
       await delay(15000);
     }
@@ -146,6 +169,7 @@ async function processReplies() {
 
   } catch (error) {
     console.error('❌ Critical System Error:', error.message);
+    await sendDiscordAlert(`Youtube-ai-bot error: Critical system failure. ${error.message}`);
   }
 }
 

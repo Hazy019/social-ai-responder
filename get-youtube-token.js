@@ -98,23 +98,18 @@ async function getAuthenticatedClient() {
   });
 }
 
-function updateEnvFile(newToken) {
-  log('💾 Saving new token to .env...');
-  const envPath = path.join(__dirname, '.env');
-  let envContent = fs.readFileSync(envPath, 'utf8');
-
-  const key = 'YOUTUBE_REFRESH_TOKEN';
-  const newLine = `${key}=${newToken}`;
-
-  if (envContent.includes(key)) {
-    const regex = new RegExp(`${key}=.*`, 'g');
-    envContent = envContent.replace(regex, newLine);
-  } else {
-    envContent += `\n${newLine}`;
-  }
-
-  fs.writeFileSync(envPath, envContent, 'utf8');
-  log('✅ .env updated.');
+function printTokenInstructions(newToken) {
+  console.log('\n=============================================');
+  console.log('✅ YOUR REFRESH TOKEN:');
+  console.log(newToken);
+  console.log('=============================================\n');
+  console.log('📋 NEXT STEPS:');
+  console.log('1. Open your .env file.');
+  console.log('2. If you are using multiple accounts, add this token to YOUTUBE_REFRESH_TOKENS (comma-separated).');
+  console.log('   Example: YOUTUBE_REFRESH_TOKENS=token1,token2');
+  console.log('3. If this is your first account, you can just use:');
+  console.log(`   YOUTUBE_REFRESH_TOKENS=${newToken}`);
+  console.log('=============================================\n');
 }
 
 async function run() {
@@ -122,8 +117,8 @@ async function run() {
     const tokens = await getAuthenticatedClient();
     
     if (tokens.refresh_token) {
-      updateEnvFile(tokens.refresh_token);
-      log('🎉 ALL DONE! Your bot is ready.');
+      printTokenInstructions(tokens.refresh_token);
+      log('🎉 Token retrieved! Follow the instructions above to update your .env');
     } else {
       log('⚠️  No refresh token found. Try revoking access first.');
     }
