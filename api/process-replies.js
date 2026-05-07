@@ -81,10 +81,11 @@ async function processReplies() {
         }
 
         // STEP A: Lock the comment
-        await supabase
+        const { error: lockError } = await supabase
           .from('comments_queue')
           .update({ status: 'processing' })
           .eq('id', comment.id);
+        if (lockError) throw lockError;
 
         // STEP B: Generate AI Response
         const modelsToTry = ["gemini-2.5-flash", "gemini-3-flash-preview", "gemini-2.0-flash"];
@@ -100,7 +101,8 @@ async function processReplies() {
               comment.original_text,
               comment.video_title,
               comment.video_description,
-              comment.target_channel_name
+              comment.target_channel_name,
+              comment.target_channel_id
             );
 
             const result = await model.generateContent(prompt);
@@ -131,13 +133,13 @@ async function processReplies() {
         const newCommentId = ytResponse.data.id;
 
         // STEP D: Mark as completed
-        await supabase
+        const { error: completeError } = await supabase
           .from('comments_queue')
           .update({ 
-            status: 'replied',
-            reply_text: aiReplyText 
+            status: 'replied'
           })
           .eq('id', comment.id);
+        if (completeError) throw completeError;
 
         console.log(`✅ Reply successfully posted! (ID: ${newCommentId})`);
 
@@ -147,13 +149,14 @@ async function processReplies() {
         const newRetryCount = (comment.retry_count || 0) + 1;
         const newStatus = newRetryCount >= 3 ? 'failed' : 'pending';
 
-        await supabase
+        const { error: retryError } = await supabase
           .from('comments_queue')
           .update({ 
             status: newStatus,
             retry_count: newRetryCount 
           })
           .eq('id', comment.id);
+        if (retryError) console.error(`⚠️ Failed to update retry status for comment ${comment.id}:`, retryError.message);
 
         // DISCORD ALERT: If it just failed for the 3rd time
         if (newStatus === 'failed') {

@@ -6,24 +6,54 @@
  * Never embed secrets or real names here — this file may be committed to git.
  */
 
+const fs = require('fs');
+const path = require('path');
+
+function getChannelConfig(channelId, channelName) {
+  try {
+    const configPath = path.join(__dirname, '..', 'channels.json');
+    if (fs.existsSync(configPath)) {
+      const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+      if (channelId && config[channelId]) {
+        return config[channelId];
+      }
+      if (channelName && config[channelName]) {
+        return config[channelName];
+      }
+      return config['default'];
+    }
+  } catch (err) {
+    console.error("⚠️ Could not load channels.json, using fallback.");
+  }
+  
+  // Fallback if no file exists
+  return {
+    description: "general gaming facts, mind-blowing psychology facts, scientific discoveries, and history secrets. The tone is helpful, engaging, and slightly hyped.",
+    approved_topics: "general gaming facts, gaming easter eggs, psychology facts, scientific discoveries, history secrets, and interesting trivia."
+  };
+}
+
 /**
  * Build the full prompt for a given comment.
  * @param {string} authorName - The viewer's display name
  * @param {string} commentText - The viewer's original comment text
  * @param {string} videoTitle - The title of the video being commented on
  * @param {string} videoDescription - The description (or snippet) of the video
+ * @param {string} channelName - The name of the channel
+ * @param {string} channelId - The ID of the channel
  * @returns {string} The complete prompt to send to Gemini
  */
-function buildReplyPrompt(authorName, commentText, videoTitle, videoDescription, channelName) {
+function buildReplyPrompt(authorName, commentText, videoTitle, videoDescription, channelName, channelId) {
+
+  const channelConfig = getChannelConfig(channelId, channelName);
 
   // ─────────────────────────────────────────────────────────────────
   // 🔧 SECTION 1 — CHANNEL IDENTITY
   // Describe your channel so the AI understands the context it lives in.
   // ─────────────────────────────────────────────────────────────────
   const CHANNEL_DESCRIPTION = `
-    You manage the community for a YouTube channel called ${channelName || 'Hazy Insight'}. The content focuses on 
-    Roblox lore, gaming secrets, and mind-blowing facts about psychology, science, and history. 
-    The tone is helpful, engaging, and slightly hyped — like a friend sharing a crazy discovery.
+    You manage the community for a YouTube channel called ${channelName || 'this channel'}. The content focuses on 
+    ${channelConfig.description}
   `.trim();
 
   // ─────────────────────────────────────────────────────────────────
@@ -43,10 +73,7 @@ function buildReplyPrompt(authorName, commentText, videoTitle, videoDescription,
   // 🔧 SECTION 3 — APPROVED TOPICS
   // What the bot CAN enthusiastically discuss.
   // ─────────────────────────────────────────────────────────────────
-  const APPROVED_TOPICS = `
-    Roblox games, gaming easter eggs, psychology facts, 
-    scientific discoveries, history secrets, and future technology.
-  `.trim();
+  const APPROVED_TOPICS = channelConfig.approved_topics;
 
   // ─────────────────────────────────────────────────────────────────
   // 🔧 SECTION 4 — PERSONA VOICE EXAMPLES

@@ -92,6 +92,22 @@ async function fetchAllAccounts() {
         
         if (topComment.authorChannelId?.value === myChannelId) continue;
 
+        const textOriginal = topComment.textOriginal || '';
+
+        // 1. Length Filter (Skip if <= 2 words)
+        const wordCount = textOriginal.trim().split(/\s+/).length;
+        if (wordCount <= 2) {
+          console.log(`   ⏭️ Skipped short comment: "${textOriginal}"`);
+          continue;
+        }
+
+        // 2. Spam & Link Filter
+        const spamPattern = /http(s)?:\/\/|www\.|t\.me\/|whatsapp|crypto|invest|sub4sub|\.com|\.net/i;
+        if (spamPattern.test(textOriginal)) {
+          console.log(`   🛑 Skipped spam/link comment: "${textOriginal.substring(0, 30)}..."`);
+          continue;
+        }
+
         const videoInfo = videoMap[videoId] || { title: 'Unknown Video', description: '' };
         const scheduledTime = new Date();
 
