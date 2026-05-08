@@ -90,49 +90,69 @@ async function fetchAllAccounts() {
         const commentId = item.id;
         const videoId = item.snippet.videoId;
         
-        if (topComment.authorChannelId?.value === myChannelId) continue;
+        // Combine top comment and any nested replies into one array
+        let allCommentsInThread = [
+          {
+            id: commentId,
+            snippet: topComment
+          }
+        ];
 
-        const textOriginal = topComment.textOriginal || '';
-
-        // 1. Length Filter (Skip if <= 2 words)
-        const wordCount = textOriginal.trim().split(/\s+/).length;
-        if (wordCount <= 2) {
-          console.log(`   ⏭️ Skipped short comment: "${textOriginal}"`);
-          continue;
+        if (item.replies && item.replies.comments) {
+          item.replies.comments.forEach(reply => {
+            allCommentsInThread.push({
+              id: reply.id,
+              snippet: reply.snippet
+            });
+          });
         }
 
-        // 2. Spam & Link Filter
-        const spamPattern = /http(s)?:\/\/|www\.|t\.me\/|whatsapp|crypto|invest|sub4sub|\.com|\.net/i;
-        if (spamPattern.test(textOriginal)) {
-          console.log(`   🛑 Skipped spam/link comment: "${textOriginal.substring(0, 30)}..."`);
-          continue;
-        }
+        for (const c of allCommentsInThread) {
+          const commentSnippet = c.snippet;
+          if (commentSnippet.authorChannelId?.value === myChannelId) continue;
 
-        const videoInfo = videoMap[videoId] || { title: 'Unknown Video', description: '' };
-        const scheduledTime = new Date();
+          const textOriginal = commentSnippet.textOriginal || '';
 
-        const { data, error } = await supabase
-          .from('comments_queue')
-          .upsert([{
-            comment_id: commentId,
-            thread_id: commentId,
-            author_name: topComment.authorDisplayName,
-            original_text: topComment.textOriginal,
-            scheduled_time: scheduledTime.toISOString(),
-            status: 'pending',
-            video_id: videoId,
-            video_title: videoInfo.title,
-            video_description: videoInfo.description,
-            target_channel_id: myChannelId,
-            target_channel_name: myChannelName // NEW: Store channel name
-          }], { onConflict: 'comment_id', ignoreDuplicates: true })
-          .select();
+          // 1. Length Filter (Skip if <= 2 words)
+          const wordCount = textOriginal.trim().split(/\s+/).length;
+          if (wordCount <= 2) {
+            console.log(`   ⏭️ Skipped short comment: "${textOriginal}"`);
+            continue;
+          }
 
-        if (error) {
-          console.error(`⚠️ DB error for comment ${commentId}:`, error.message);
-        } else if (data && data.length > 0) {
-          console.log(`   ✅ New comment queued: "${topComment.textOriginal.substring(0, 20)}..." (Video: ${videoInfo.title})`);
-          addedCount++;
+          // 2. Spam & Link Filter
+          const spamPattern = /http(s)?:\/\/|www\.|t\.me\/|whatsapp|crypto|invest|sub4sub|\.com|\.net/i;
+          if (spamPattern.test(textOriginal)) {
+            console.log(`   🛑 Skipped spam/link comment: "${textOriginal.substring(0, 30)}..."`);
+            continue;
+          }
+
+          const videoInfo = videoMap[videoId] || { title: 'Unknown Video', description: '' };
+          const scheduledTime = new Date();
+
+          const { data, error } = await supabase
+            .from('comments_queue')
+            .upsert([{
+              comment_id: c.id,
+              thread_id: commentId, // Keep original thread ID so we reply in the right place
+              author_name: commentSnippet.authorDisplayName,
+              original_text: commentSnippet.textOriginal,
+              scheduled_time: scheduledTime.toISOString(),
+              status: 'pending',
+              video_id: videoId,
+              video_title: videoInfo.title,
+              video_description: videoInfo.description,
+              target_channel_id: myChannelId,
+              target_channel_name: myChannelName // NEW: Store channel name
+            }], { onConflict: 'comment_id', ignoreDuplicates: true })
+            .select();
+
+          if (error) {
+            console.error(`⚠️ DB error for comment ${c.id}:`, error.message);
+          } else if (data && data.length > 0) {
+            console.log(`   ✅ New comment queued: "${commentSnippet.textOriginal.substring(0, 20)}..." (Video: ${videoInfo.title})`);
+            addedCount++;
+          }
         }
       }
 

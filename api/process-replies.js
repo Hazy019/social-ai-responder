@@ -56,7 +56,8 @@ async function processReplies() {
       .eq('status', 'pending')
       .lt('retry_count', 3)
       .lte('scheduled_time', new Date().toISOString())
-      .limit(10); 
+      .order('created_at', { ascending: true }) // Oldest first
+      .limit(50); // Increased from 10 to 50 to prevent starvation
 
     if (error) throw error;
 
