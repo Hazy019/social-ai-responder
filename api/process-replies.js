@@ -3,7 +3,7 @@ const { google } = require('googleapis');
 const { createClient } = require('@supabase/supabase-js');
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 const { buildReplyPrompt } = require('./master-prompt');
-const { sendDiscordAlert } = require('./notifier');
+const { sendDiscordEmbed, COLORS } = require('./notifier');
 
 // Helper function to pause the script so we don't hit the Gemini API rate limit
 const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
@@ -39,6 +39,8 @@ async function getAccountMap() {
 
 async function processReplies() {
   console.log('🤖 Bot waking up to check the queue...');
+  let successfulReplies = 0;
+  let failedReplies = 0;
 
   try {
     const accountMap = await getAccountMap();
@@ -46,7 +48,7 @@ async function processReplies() {
 
     if (availableChannelIds.length === 0) {
       console.error('❌ No valid YouTube accounts found. Check your tokens.');
-      return;
+      process.exit(1);
     }
 
     // 2. Fetch comments that are ready
@@ -54,8 +56,8 @@ async function processReplies() {
       .from('comments_queue')
       .select('*')
       .eq('status', 'pending')
-      .lt('retry_count', 3)
       .lte('scheduled_time', new Date().toISOString())
+      .or('retry_count.lt.3,retry_count.is.null')
       .order('created_at', { ascending: true }) // Oldest first
       .limit(50); // Increased from 10 to 50 to prevent starvation
 
@@ -143,6 +145,7 @@ async function processReplies() {
         if (completeError) throw completeError;
 
         console.log(`✅ Reply successfully posted! (ID: ${newCommentId})`);
+        successfulReplies++;
 
       } catch (innerError) {
         console.error(`⚠️ Error with comment ${comment.id}:`, innerError.message);
@@ -161,7 +164,12 @@ async function processReplies() {
 
         // DISCORD ALERT: If it just failed for the 3rd time
         if (newStatus === 'failed') {
-          await sendDiscordAlert(`Youtube-ai-bot error: Failed to reply to ${comment.author_name} after 3 attempts. Error: ${innerError.message}`);
+          failedReplies++;
+          await sendDiscordEmbed(
+            '🚨 Reply Failed', 
+            `Failed to reply to **${comment.author_name}** after 3 attempts.\n**Error:** ${innerError.message}`, 
+            COLORS.RED
+          );
         }
       }
 
@@ -171,9 +179,17 @@ async function processReplies() {
 
     console.log('\n🎉 Finished processing the batch!');
 
+    const fields = [
+      { name: '✅ Successfully Replied', value: successfulReplies.toString(), inline: true },
+      { name: '❌ Failed Replies', value: failedReplies.toString(), inline: true },
+      { name: '📋 Total Attempted', value: pendingComments.length.toString(), inline: false }
+    ];
+    await sendDiscordEmbed('✅ Comment Processing Report', `Finished processing batch of comments.`, COLORS.GREEN, fields);
+
   } catch (error) {
     console.error('❌ Critical System Error:', error.message);
-    await sendDiscordAlert(`Youtube-ai-bot error: Critical system failure. ${error.message}`);
+    await sendDiscordEmbed('🚨 Critical System Error', `Youtube-ai-bot encountered a critical failure.\n**Error:** ${error.message}`, COLORS.RED);
+    process.exit(1);
   }
 }
 

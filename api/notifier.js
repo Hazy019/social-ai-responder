@@ -1,35 +1,55 @@
 /**
  * Discord Webhook Notifier
- * Sends alerts to Discord when the bot encounters errors.
+ * Sends alerts and rich embeds to Discord.
  */
 
-async function sendDiscordAlert(message) {
+// Colors for Embeds
+const COLORS = {
+  BLUE: 3447003,
+  GREEN: 5763719,
+  RED: 15548997
+};
+
+async function sendDiscordEmbed(title, description, color, fields = []) {
   const webhookUrl = process.env.DISCORD_WEBHOOK_URL;
   
   if (!webhookUrl) {
-    console.error('⚠️ DISCORD_WEBHOOK_URL not found in .env. Skipping notification.');
+    console.error('⚠️ DISCORD_WEBHOOK_URL not found in .env. Skipping embed notification.');
     return;
   }
 
   try {
+    const payload = {
+      embeds: [{
+        title: title,
+        description: description,
+        color: color,
+        fields: fields,
+        timestamp: new Date().toISOString()
+      }]
+    };
+
     const response = await fetch(webhookUrl, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({
-        content: message,
-      }),
+      body: JSON.stringify(payload),
     });
 
     if (!response.ok) {
       console.error(`❌ Discord Webhook failed: ${response.status} ${response.statusText}`);
     } else {
-      console.log('🔔 Discord alert sent successfully.');
+      console.log('🔔 Discord embed sent successfully.');
     }
   } catch (error) {
-    console.error('❌ Error sending Discord alert:', error.message);
+    console.error('❌ Error sending Discord embed:', error.message);
   }
 }
 
-module.exports = { sendDiscordAlert };
+async function sendDiscordAlert(message) {
+  // Use a Red embed for alerts to keep backward compatibility
+  await sendDiscordEmbed('🚨 Critical Alert', message, COLORS.RED);
+}
+
+module.exports = { sendDiscordAlert, sendDiscordEmbed, COLORS };

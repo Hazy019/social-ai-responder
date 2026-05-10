@@ -1,6 +1,7 @@
 require('dotenv').config();
 const { google } = require('googleapis');
 const { createClient } = require('@supabase/supabase-js');
+const { sendDiscordEmbed, COLORS } = require('./notifier');
 
 // 1. Connect to Supabase
 const supabase = createClient(
@@ -20,8 +21,12 @@ async function fetchAllAccounts() {
   
   if (tokens.length === 0) {
     console.error('❌ No YouTube Refresh Tokens found in .env');
-    return;
+    await sendDiscordEmbed('🚨 Configuration Error', 'No YouTube Refresh Tokens found in .env. Fetch process aborted.', COLORS.RED);
+    process.exit(1);
   }
+
+  let globalAddedCount = 0;
+  let processedChannels = [];
 
   console.log(`🚀 Starting fetch for ${tokens.length} account(s)...\n`);
 
@@ -139,6 +144,7 @@ async function fetchAllAccounts() {
               original_text: commentSnippet.textOriginal,
               scheduled_time: scheduledTime.toISOString(),
               status: 'pending',
+              retry_count: 0,
               video_id: videoId,
               video_title: videoInfo.title,
               video_description: videoInfo.description,
@@ -157,13 +163,25 @@ async function fetchAllAccounts() {
       }
 
       console.log(`\n✨ Finished ${myChannelName}! Added ${addedCount} new comments.\n`);
+      globalAddedCount += addedCount;
+      processedChannels.push(`${myChannelName} (${addedCount} new)`);
 
     } catch (error) {
       console.error(`❌ Error processing account:`, error.message);
+      await sendDiscordEmbed('⚠️ Account Fetch Error', `Error processing an account: ${error.message}`, COLORS.RED);
     }
   }
 
   console.log('🏁 All accounts processed.');
+  
+  // Send the Fetch Report Embed
+  if (processedChannels.length > 0) {
+    const fields = [
+      { name: 'Channels Checked', value: processedChannels.join('\n') || 'None', inline: false },
+      { name: 'Total New Comments Queued', value: globalAddedCount.toString(), inline: false }
+    ];
+    await sendDiscordEmbed('📥 Comment Fetch Report', `Successfully fetched and queued comments for processing.`, COLORS.BLUE, fields);
+  }
 }
 
 fetchAllAccounts();
