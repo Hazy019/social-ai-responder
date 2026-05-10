@@ -122,18 +122,41 @@ async function processReplies() {
         if (!aiReplyText) throw new Error("All models failed to return a response.");
         console.log(`🧠 AI Response (${successfulModel}): "${aiReplyText}"`);
 
-        // STEP C: Post to YouTube
-        const ytResponse = await youtube.comments.insert({
-          part: 'snippet',
-          requestBody: {
-            snippet: {
-              parentId: comment.thread_id,
-              textOriginal: aiReplyText
-            }
-          }
-        });
+        // STEP C: Post Reply to correct Platform
+        let newCommentId = "";
+        const platform = comment.platform || 'youtube';
 
-        const newCommentId = ytResponse.data.id;
+        if (platform === 'youtube') {
+          const ytResponse = await youtube.comments.insert({
+            part: 'snippet',
+            requestBody: {
+              snippet: {
+                parentId: comment.thread_id,
+                textOriginal: aiReplyText
+              }
+            }
+          });
+          newCommentId = ytResponse.data.id;
+        } else {
+          const ACCESS_TOKEN = process.env.META_PAGE_ACCESS_TOKEN;
+          const BASE_URL = "https://graph.facebook.com/v20.0";
+          
+          // Facebook uses /comments, Instagram uses /replies
+          const endpoint = platform === 'facebook' ? 'comments' : 'replies';
+          
+          const metaRes = await fetch(`${BASE_URL}/${comment.comment_id}/${endpoint}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              message: aiReplyText,
+              access_token: ACCESS_TOKEN
+            })
+          });
+          
+          const metaData = await metaRes.json();
+          if (metaData.error) throw new Error(`Meta API Error: ${metaData.error.message}`);
+          newCommentId = metaData.id;
+        }
 
         // STEP D: Mark as completed
         const { error: completeError } = await supabase
