@@ -14,7 +14,7 @@ async function sendDiscordEmbed(title, description, color, fields = []) {
   const webhookUrl = process.env.DISCORD_WEBHOOK_URL;
   
   if (!webhookUrl) {
-    console.error('⚠️ DISCORD_WEBHOOK_URL not found in .env. Skipping embed notification.');
+    console.error('⚠️ DISCORD_WEBHOOK_URL not found in Environment Variables. Skipping embed notification.');
     return;
   }
 

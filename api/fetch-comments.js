@@ -20,8 +20,8 @@ async function fetchAllAccounts() {
   const tokens = (process.env.YOUTUBE_REFRESH_TOKENS || process.env.YOUTUBE_REFRESH_TOKEN || '').split(',').filter(t => !!t);
   
   if (tokens.length === 0) {
-    console.error('❌ No YouTube Refresh Tokens found in .env');
-    await sendDiscordEmbed('🚨 Configuration Error', 'No YouTube Refresh Tokens found in .env. Fetch process aborted.', COLORS.RED);
+    console.error('❌ No YouTube Refresh Tokens found in Environment Variables');
+    await sendDiscordEmbed('🚨 Configuration Error', 'No YouTube Refresh Tokens found in Environment Variables. Fetch process aborted.', COLORS.RED);
     process.exit(1);
   }
 
