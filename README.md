@@ -1,4 +1,4 @@
-# Multi-Platform AI Community Responder 🤖🚀
+# Multi-Platform AI Community Responder
 
 [![Node.js](https://img.shields.io/badge/Node.js-20.x-green.svg)](https://nodejs.org/)
 [![AI Engine](https://img.shields.io/badge/AI-Google_Gemini-blue.svg)](https://ai.google.dev/)
@@ -12,13 +12,13 @@ A professional-grade, modular, and idempotent automation suite for cross-platfor
 
 ## Key Features
 
-- **🎯 Multi-Platform Integration:** Unified pipeline for YouTube (Official API), Meta (Graph API), and TikTok (Playwright Automation).
-- **🧠 Context-Aware AI Persona:** Powered by Google Gemini. The bot adopts a human community manager persona, contextually aware of the specific platform's culture and the video's content.
-- **🛡️ Security First:** Hardened defense against prompt injection and identity leaks (never admits to being AI).
-- **🔄 Idempotent Queuing:** High-reliability Supabase (PostgreSQL) backend ensures no comment is ever replied to twice.
-- **📸 Invisible Browser Automation:** Uses Playwright with Stealth plugins to handle TikTok engagement without official API restrictions.
-- **🔔 Real-Time Monitoring:** Beautifully color-coded Discord notifications (Red for YouTube, Blue for Meta, Pink for TikTok).
-- **🚀 CI/CD Optimized:** Fully automated via GitHub Actions with smart caching and rate-limit handling.
+- ** Multi-Platform Integration:** Unified pipeline for YouTube (Official API), Meta (Graph API), and TikTok (Playwright Automation).
+- ** Context-Aware AI Persona:** Powered by Google Gemini. The bot adopts a human community manager persona, contextually aware of the specific platform's culture and the video's content.
+- ** Security First:** Hardened defense against prompt injection and identity leaks (never admits to being AI).
+- ** Idempotent Queuing:** High-reliability Supabase (PostgreSQL) backend ensures no comment is ever replied to twice.
+- ** Invisible Browser Automation:** Uses Playwright with Stealth plugins to handle TikTok engagement without official API restrictions.
+- ** Real-Time Monitoring:** Beautifully color-coded Discord notifications (Red for YouTube, Blue for Meta, Pink for TikTok).
+- ** CI/CD Optimized:** Fully automated via GitHub Actions with smart caching and rate-limit handling.
 
 ---
 
@@ -46,7 +46,7 @@ A professional-grade, modular, and idempotent automation suite for cross-platfor
 
 ---
 
-## ⚙️ Installation & Setup
+## Installation & Setup
 
 ### 1. Local Environment
 ```bash
