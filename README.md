@@ -103,6 +103,7 @@ npm run process
 ## Security & Best Practices
 
 - **TikTok Cookies:** Never commit `tiktok_cookies.txt`. It is automatically injected from GitHub Secrets during CI/CD execution.
+
 - **Identity:** The `master-prompt.js` enforces a strict "no-AI" disclosure policy.
 - **Rate Limiting:** Mandatory 5-15s delays are implemented between AI generations to respect free-tier quota limits.
 
