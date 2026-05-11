@@ -10,7 +10,7 @@ A professional-grade, modular, and idempotent automation suite for cross-platfor
 
 ---
 
-## 🌟 Key Features
+## Key Features
 
 - **🎯 Multi-Platform Integration:** Unified pipeline for YouTube (Official API), Meta (Graph API), and TikTok (Playwright Automation).
 - **🧠 Context-Aware AI Persona:** Powered by Google Gemini. The bot adopts a human community manager persona, contextually aware of the specific platform's culture and the video's content.
@@ -22,7 +22,7 @@ A professional-grade, modular, and idempotent automation suite for cross-platfor
 
 ---
 
-## 🛠️ Technology Stack
+## Technology Stack
 
 | Component | Technology |
 | :--- | :--- |
@@ -35,7 +35,7 @@ A professional-grade, modular, and idempotent automation suite for cross-platfor
 
 ---
 
-## 📁 Project Architecture
+## Project Architecture
 
 - `api/fetch-comments.js` — YouTube ingestion worker.
 - `api/fetch-meta-comments.js` — Facebook & Instagram ingestion worker.
@@ -82,7 +82,7 @@ DISCORD_WEBHOOK_URL=your_webhook
 
 ---
 
-## 🕒 Automation Schedule
+## Automation Schedule
 
 The bot is configured to run every 4 hours automatically:
 - **00:00**, **04:00**, **08:00**, **12:00**, **16:00**, **20:00** (Local Time)
@@ -100,7 +100,7 @@ npm run process
 
 ---
 
-## 🔒 Security & Best Practices
+## Security & Best Practices
 
 - **TikTok Cookies:** Never commit `tiktok_cookies.txt`. It is automatically injected from GitHub Secrets during CI/CD execution.
 - **Identity:** The `master-prompt.js` enforces a strict "no-AI" disclosure policy.
@@ -108,6 +108,6 @@ npm run process
 
 ---
 
-## 📄 License
+## License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
