@@ -12,7 +12,7 @@ concurrency:
 jobs:
   run-bot:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     env:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
@@ -39,5 +39,13 @@ jobs:
       - name: Install dependencies
         run: npm ci # Faster and use lockfile
 
-      - name: Run AI Bot (Fetch & Process)
-        run: npm start
+      - name: Fetch YouTube Comments
+        run: npm run fetch
+        continue-on-error: true
+
+      - name: Fetch Meta Comments
+        run: node api/fetch-meta-comments.js
+        continue-on-error: true
+
+      - name: Process Pending Replies
+        run: npm run process

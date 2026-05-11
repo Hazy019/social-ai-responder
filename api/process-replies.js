@@ -59,7 +59,7 @@ async function processReplies() {
       .lte('scheduled_time', new Date().toISOString())
       .or('retry_count.lt.3,retry_count.is.null')
       .order('created_at', { ascending: true }) // Oldest first
-      .limit(50); // Increased from 10 to 50 to prevent starvation
+      .limit(100); // Increased to 100 to scale with multiple platforms
 
     if (error) throw error;
 
@@ -74,13 +74,22 @@ async function processReplies() {
       try {
         console.log(`\n💬 Processing comment from ${comment.author_name}...`);
 
-        // Identify the correct YouTube client
-        let youtube = accountMap[comment.target_channel_id];
-        
-        // Fallback for legacy comments without target_channel_id
-        if (!youtube) {
-          console.log(`⚠️ No specific account found for channel ${comment.target_channel_id}. Using first available account.`);
-          youtube = accountMap[availableChannelIds[0]];
+        // Identify the correct YouTube client (if applicable)
+        let youtube = null;
+        const platform = comment.platform || 'youtube';
+
+        if (platform === 'youtube') {
+          youtube = accountMap[comment.target_channel_id];
+          
+          // Fallback ONLY for legacy comments without target_channel_id
+          if (!youtube) {
+            if (!comment.target_channel_id) {
+              console.log(`⚠️ Legacy comment found without target_channel_id. Using first available account.`);
+              youtube = accountMap[availableChannelIds[0]];
+            } else {
+              throw new Error(`Authentication token missing or invalid for YouTube channel ${comment.target_channel_id}`);
+            }
+          }
         }
 
         // STEP A: Lock the comment
@@ -124,7 +133,6 @@ async function processReplies() {
 
         // STEP C: Post Reply to correct Platform
         let newCommentId = "";
-        const platform = comment.platform || 'youtube';
 
         if (platform === 'youtube') {
           const ytResponse = await youtube.comments.insert({
@@ -196,8 +204,8 @@ async function processReplies() {
         }
       }
 
-      console.log('⏳ Waiting 15 seconds for rate limits...');
-      await delay(15000);
+      console.log('⏳ Waiting 5 seconds for rate limits...');
+      await delay(5000);
     }
 
     console.log('\n🎉 Finished processing the batch!');
