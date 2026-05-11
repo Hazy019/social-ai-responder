@@ -4,6 +4,39 @@ const { createClient } = require('@supabase/supabase-js');
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 const { buildReplyPrompt } = require('./master-prompt');
 const { sendDiscordEmbed, COLORS } = require('./notifier');
+const fs = require('fs');
+const { chromium } = require('playwright-extra');
+const stealth = require('puppeteer-extra-plugin-stealth')();
+
+chromium.use(stealth);
+
+// Utility to convert Netscape cookie file to Playwright format
+function parseNetscapeCookies(filePath) {
+    if (!fs.existsSync(filePath)) return [];
+    const content = fs.readFileSync(filePath, 'utf8');
+    const cookies = [];
+    
+    const lines = content.split('\n');
+    for (const line of lines) {
+        if (!line || line.startsWith('#') || line.trim() === '') continue;
+        
+        const parts = line.split('\t');
+        if (parts.length >= 7) {
+            let domain = parts[0];
+            if (domain.startsWith('#HttpOnly_')) domain = domain.substring(10);
+            
+            cookies.push({
+                domain: domain,
+                path: parts[2],
+                secure: parts[3] === 'TRUE',
+                expires: parseInt(parts[4], 10),
+                name: parts[5],
+                value: parts[6].trim()
+            });
+        }
+    }
+    return cookies;
+}
 
 // Helper function to pause the script so we don't hit the Gemini API rate limit
 const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
@@ -114,7 +147,8 @@ async function processReplies() {
               comment.video_title,
               comment.video_description,
               comment.target_channel_name,
-              comment.target_channel_id
+              comment.target_channel_id,
+              platform
             );
 
             const result = await model.generateContent(prompt);
@@ -145,6 +179,37 @@ async function processReplies() {
             }
           });
           newCommentId = ytResponse.data.id;
+        } else if (platform === 'tiktok') {
+          console.log('📱 Using Playwright to post TikTok reply...');
+          const browser = await chromium.launch({ headless: true });
+          try {
+            const context = await browser.newContext();
+            const cookies = parseNetscapeCookies('./tiktok_cookies.txt');
+            await context.addCookies(cookies);
+            const page = await context.newPage();
+            
+            // Navigate to the video URL stored in thread_id
+            await page.goto(comment.thread_id, { waitUntil: 'domcontentloaded', timeout: 60000 });
+            await page.waitForTimeout(5000); // wait for page to load
+            
+            // Post a top-level comment tagging the user for highest reliability
+            const commentInputSelector = 'div[data-e2e="comment-input"]';
+            await page.waitForSelector(commentInputSelector, { timeout: 15000 });
+            await page.click(commentInputSelector);
+            
+            const replyWithTag = `@${comment.author_name} ${aiReplyText}`;
+            await page.keyboard.type(replyWithTag, { delay: 50 });
+            await page.waitForTimeout(1000);
+            
+            // Click the post button
+            const postButtonSelector = 'div[data-e2e="comment-post"]';
+            await page.click(postButtonSelector);
+            await page.waitForTimeout(3000); // Wait for comment to actually post
+            
+            newCommentId = `tt_${Date.now()}`;
+          } finally {
+            await browser.close();
+          }
         } else {
           const ACCESS_TOKEN = process.env.META_PAGE_ACCESS_TOKEN;
           const BASE_URL = "https://graph.facebook.com/v20.0";

@@ -6,6 +6,8 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "fetch": "node api/fetch-comments.js",
+    "fetch-meta": "node api/fetch-meta-comments.js",
+    "fetch-tiktok": "node api/fetch-tiktok-comments.js",
     "process": "node api/process-replies.js",
     "start": "node api/process-replies.js",
     "token": "node get-youtube-token.js"
@@ -17,6 +19,10 @@
     "@google/generative-ai": "^0.24.1",
     "@supabase/supabase-js": "^2.100.1",
     "dotenv": "^17.3.1",
-    "googleapis": "^171.4.0"
+    "googleapis": "^171.4.0",
+    "playwright": "^1.44.0",
+    "playwright-extra": "^4.3.6",
+    "puppeteer-extra-plugin-stealth": "^2.11.2",
+    "tough-cookie": "^4.1.4"
   }
 }

@@ -41,9 +41,10 @@ function getChannelConfig(channelId, channelName) {
  * @param {string} videoDescription - The description (or snippet) of the video
  * @param {string} channelName - The name of the channel
  * @param {string} channelId - The ID of the channel
+ * @param {string} platform - The social media platform (youtube, tiktok, facebook, instagram)
  * @returns {string} The complete prompt to send to Gemini
  */
-function buildReplyPrompt(authorName, commentText, videoTitle, videoDescription, channelName, channelId) {
+function buildReplyPrompt(authorName, commentText, videoTitle, videoDescription, channelName, channelId, platform = 'youtube') {
 
   const channelConfig = getChannelConfig(channelId, channelName);
 
@@ -52,7 +53,7 @@ function buildReplyPrompt(authorName, commentText, videoTitle, videoDescription,
   // Describe your channel so the AI understands the context it lives in.
   // ─────────────────────────────────────────────────────────────────
   const CHANNEL_DESCRIPTION = `
-    You manage the community for a YouTube channel called ${channelName || 'this channel'}. The content focuses on 
+    You manage the community for a ${platform} account called ${channelName || 'this channel'}. The content focuses on 
     ${channelConfig.description}
   `.trim();
 
@@ -103,7 +104,7 @@ function buildReplyPrompt(authorName, commentText, videoTitle, videoDescription,
   // PROMPT ASSEMBLY — Do not edit below unless you know what you're doing
   // ─────────────────────────────────────────────────────────────────
   return `
-You are the community manager for a YouTube channel. Your job is to reply to viewer comments in a warm, 
+You are a human community manager for a ${platform} account. Your job is to reply to viewer comments in a warm, 
 human, and on-brand way. ${CHANNEL_DESCRIPTION}
 
 ════════════════════════════════════════

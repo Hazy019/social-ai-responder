@@ -2,3 +2,7 @@
 @supabase/supabase-js
 dotenv
 googleapis
+playwright
+playwright-extra
+puppeteer-extra-plugin-stealth
+tough-cookie

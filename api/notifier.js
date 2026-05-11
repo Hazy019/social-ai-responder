@@ -7,7 +7,8 @@
 const COLORS = {
   BLUE: 3447003,
   GREEN: 5763719,
-  RED: 15548997
+  RED: 15548997,
+  PINK: 16711808
 };
 
 async function sendDiscordEmbed(title, description, color, fields = []) {

@@ -25,6 +25,7 @@ jobs:
       META_PAGE_ACCESS_TOKEN: ${{ secrets.META_PAGE_ACCESS_TOKEN }}
       META_PAGE_ID: ${{ secrets.META_PAGE_ID }}
       META_INSTAGRAM_ID: ${{ secrets.META_INSTAGRAM_ID }}
+      TIKTOK_HANDLE: "hazy5936"
 
     steps:
       - name: Checkout code
@@ -39,12 +40,22 @@ jobs:
       - name: Install dependencies
         run: npm ci # Faster and use lockfile
 
+      - name: Install Playwright Chromium
+        run: npx playwright install chromium
+
+      - name: Inject TikTok Cookies
+        run: echo "${{ secrets.TIKTOK_COOKIES }}" > tiktok_cookies.txt
+
       - name: Fetch YouTube Comments
         run: npm run fetch
         continue-on-error: true
 
       - name: Fetch Meta Comments
-        run: node api/fetch-meta-comments.js
+        run: npm run fetch-meta
+        continue-on-error: true
+
+      - name: Fetch TikTok Comments
+        run: npm run fetch-tiktok
         continue-on-error: true
 
       - name: Process Pending Replies
