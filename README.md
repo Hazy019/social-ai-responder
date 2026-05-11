@@ -1,102 +1,113 @@
-# YouTube AI Comment Responder 🤖
+# Multi-Platform AI Community Responder 🤖🚀
 
-A modular, robust, and idempotent system for automating YouTube comment reflections using the **YouTube Data API v3**, **Supabase (PostgreSQL)**, and **Google Gemini AI**.
+[![Node.js](https://img.shields.io/badge/Node.js-20.x-green.svg)](https://nodejs.org/)
+[![AI Engine](https://img.shields.io/badge/AI-Google_Gemini-blue.svg)](https://ai.google.dev/)
+[![Automation](https://img.shields.io/badge/Automation-Playwright-orange.svg)](https://playwright.dev/)
+[![Database](https://img.shields.io/badge/Database-Supabase-3ECF8E.svg)](https://supabase.com/)
+[![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Designed for high-reliability community engagement with built-in protections against prompt injection and quota exhaustion.
-
----
-
-## 🚀 Key Features
-
-- **Identity Protection:** Human-in-the-loop persona that never admits to being an AI.
-- **Prompt Injection Defense:** Hardened rules to deflect instruction overrides.
-- **Smart Retries:** Automatic `retry_count` tracking with a cap at 3 attempts.
-- **Idempotent Queuing:** Uses Supabase `.upsert()` to prevent duplicate comment processing.
-- **Quota Optimized:** Batched processing (max 5) and inter-call delays (15s) to stay within free-tier limits.
-- **CI/CD Ready:** Pre-configured for GitHub Actions with caching and timeout protections.
+A professional-grade, modular, and idempotent automation suite for cross-platform community engagement. This system monitors, analyzes, and replies to comments across **YouTube**, **Facebook**, **Instagram**, and **TikTok** using advanced AI and browser automation.
 
 ---
 
-## 🛠️ Tech Stack
+## 🌟 Key Features
 
-- **Runtime:** Node.js 20
-- **Database:** Supabase (PostgreSQL + REST SDK)
-- **AI Engine:** Google Gemini AI (Model Cascade: `1.5-flash`, `2.0-flash`, `1.5-pro`)
-- **API Wrapper:** `googleapis` (OAuth2 Refresh Token flow)
-- **CI/CD:** GitHub Actions (Scheduled Cron)
-
----
-
-## 📁 File Structure
-
-- `api/fetch-comments.js` — Fetches newest comments and populates the Supabase queue.
-- `api/process-replies.js` — Processes pending replies, generates AI text, and posts to YouTube.
-- `api/master-prompt.js` — Centralized, modular prompt builder for brand voice consistency.
-- `get-youtube-token.js` — Helper for the initial OAuth2 authorization flow.
-- `.github/workflows/youtube-bot.yml` — Automated cron schedule (runs 4x daily PST).
+- **🎯 Multi-Platform Integration:** Unified pipeline for YouTube (Official API), Meta (Graph API), and TikTok (Playwright Automation).
+- **🧠 Context-Aware AI Persona:** Powered by Google Gemini. The bot adopts a human community manager persona, contextually aware of the specific platform's culture and the video's content.
+- **🛡️ Security First:** Hardened defense against prompt injection and identity leaks (never admits to being AI).
+- **🔄 Idempotent Queuing:** High-reliability Supabase (PostgreSQL) backend ensures no comment is ever replied to twice.
+- **📸 Invisible Browser Automation:** Uses Playwright with Stealth plugins to handle TikTok engagement without official API restrictions.
+- **🔔 Real-Time Monitoring:** Beautifully color-coded Discord notifications (Red for YouTube, Blue for Meta, Pink for TikTok).
+- **🚀 CI/CD Optimized:** Fully automated via GitHub Actions with smart caching and rate-limit handling.
 
 ---
 
-## 📋 Supabase Schema (`comments_queue`)
+## 🛠️ Technology Stack
 
-| Column | Type | Description |
-| :--- | :--- | :--- |
-| `id` | uuid (PK) | Unique record identifier. |
-| `comment_id` | text (UNIQUE) | YouTube comment ID (used for deduplication). |
-| `thread_id` | text | Parent thread ID for replies. |
-| `author_name` | text | Viewer's display name. |
-| `original_text` | text | Original comment content. |
-| `scheduled_time`| timestamptz | When the bot is allowed to reply. |
-| `status` | text | `pending`, `processing`, `replied`, or `failed`. |
-| `retry_count` | int | Increments on failure (max 3). |
-| `created_at` | timestamptz | Entry creation timestamp. |
+| Component | Technology |
+| :--- | :--- |
+| **Language** | Node.js (v20+) |
+| **AI Brain** | Google Gemini 1.5 Flash / 2.0 Flash Cascade |
+| **Automation** | Playwright (Stealth Mode) for TikTok |
+| **APIs** | YouTube Data v3, Meta Graph v20.0 |
+| **Database** | Supabase (PostgreSQL) |
+| **Deployment** | GitHub Actions (Scheduled Workflows) |
 
 ---
 
-## ⚙️ Setup & Environment
+## 📁 Project Architecture
 
-1. **Install Dependencies:**
-   ```bash
-   npm install
-   ```
-
-2. **Configure Environment (`.env`):**
-   ```env
-   YOUTUBE_CLIENT_ID=your_id
-   YOUTUBE_CLIENT_SECRET=your_secret
-   YOUTUBE_REFRESH_TOKEN=your_refresh_token
-   YOUTUBE_CHANNEL_HANDLE=@YourHandle
-   GEMINI_API_KEY=your_key
-   SUPABASE_URL=your_url
-   SUPABASE_SERVICE_KEY=your_service_key
-   ```
-
-3. **Initialize YouTube Auth:**
-   ```bash
-   npm run token
-   ```
+- `api/fetch-comments.js` — YouTube ingestion worker.
+- `api/fetch-meta-comments.js` — Facebook & Instagram ingestion worker.
+- `api/fetch-tiktok-comments.js` — TikTok browser-based ingestion worker.
+- `api/process-replies.js` — The "Brain." Generates AI responses and routes them to the correct platform.
+- `api/master-prompt.js` — Multi-platform persona and brand voice configuration.
+- `api/notifier.js` — Discord webhook notification engine.
 
 ---
 
-## 🕒 Cron Schedule (GitHub Actions)
+## ⚙️ Installation & Setup
 
-The bot is configured to run at peak engagement times in **PST (UTC-8)**:
-- **08:00 AM PST** (`0 16 * * *` UTC)
-- **12:00 PM PST** (`0 20 * * *` UTC)
-- **04:00 PM PST** (`0 0 * * *` UTC)
-- **08:00 PM PST** (`0 4 * * *` UTC)
+### 1. Local Environment
+```bash
+# Install dependencies
+npm install
+
+# Install Playwright browser engine
+npx playwright install chromium
+```
+
+### 2. Configuration (`.env`)
+Create a `.env` file in the root directory:
+```env
+# AI & Database
+GEMINI_API_KEY=your_key
+SUPABASE_URL=your_url
+SUPABASE_SERVICE_KEY=your_service_key
+
+# YouTube
+YOUTUBE_CLIENT_ID=your_id
+YOUTUBE_CLIENT_SECRET=your_secret
+YOUTUBE_REFRESH_TOKENS=token1,token2
+
+# Meta (Facebook/Instagram)
+META_PAGE_ACCESS_TOKEN=your_token
+META_PAGE_ID=your_id
+META_INSTAGRAM_ID=your_ig_id
+
+# TikTok & Discord
+TIKTOK_HANDLE=hazy5936
+DISCORD_WEBHOOK_URL=your_webhook
+```
 
 ---
 
-## 🔒 Security & Constraints
+## 🕒 Automation Schedule
 
-- **GitHub Actions:** ~165 min/month usage (well within the 2,000 min free tier).
-- **YouTube Quota:** 10,000 units/day. Each run costs ~255 units (Fetch=5, 5x Replies=250).
-- **Gemini Rate Limit:** 15-second mandatory delay between generations to avoid `429` errors.
-- **Identity:** Rule-based persona ensures no mention of "AI", "Gemini", or "Bots".
+The bot is configured to run every 4 hours automatically:
+- **00:00**, **04:00**, **08:00**, **12:00**, **16:00**, **20:00** (Local Time)
+
+To trigger manually via terminal:
+```bash
+# Fetch comments from all platforms
+npm run fetch        # YouTube
+npm run fetch-meta   # Facebook/Instagram
+npm run fetch-tiktok # TikTok
+
+# Generate AI replies and post
+npm run process
+```
+
+---
+
+## 🔒 Security & Best Practices
+
+- **TikTok Cookies:** Never commit `tiktok_cookies.txt`. It is automatically injected from GitHub Secrets during CI/CD execution.
+- **Identity:** The `master-prompt.js` enforces a strict "no-AI" disclosure policy.
+- **Rate Limiting:** Mandatory 5-15s delays are implemented between AI generations to respect free-tier quota limits.
 
 ---
 
 ## 📄 License
 
-MIT
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
