@@ -118,6 +118,18 @@ async function fetchAllAccounts() {
 
           const textOriginal = commentSnippet.textOriginal || '';
 
+          // Skip replies that don't tag/mention the channel
+          const isReply = c.id !== commentId;
+          if (isReply) {
+            const channelNameNoSpaces = myChannelName.replace(/\s+/g, '');
+            const channelNameWithUnderscore = myChannelName.replace(/\s+/g, '_');
+            const tagRegex = new RegExp(`@${channelNameNoSpaces}|@${channelNameWithUnderscore}|${myChannelName}`, 'i');
+            if (!tagRegex.test(textOriginal)) {
+              console.log(`   ⏭️ Skipped reply that doesn't tag the channel: "${textOriginal.substring(0, 30)}..."`);
+              continue;
+            }
+          }
+
           // 1. Length Filter (Skip if <= 2 words)
           const wordCount = textOriginal.trim().split(/\s+/).length;
           if (wordCount <= 2) {

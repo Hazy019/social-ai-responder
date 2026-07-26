@@ -80,8 +80,7 @@ async function processReplies() {
     const availableChannelIds = Object.keys(accountMap);
 
     if (availableChannelIds.length === 0) {
-      console.error('❌ No valid YouTube accounts found. Check your tokens.');
-      process.exit(1);
+      console.error('⚠️ No valid YouTube accounts found. Continuing for Meta/TikTok only.');
     }
 
     // 2. Fetch comments that are ready
@@ -116,11 +115,11 @@ async function processReplies() {
           
           // Fallback ONLY for legacy comments without target_channel_id
           if (!youtube) {
-            if (!comment.target_channel_id) {
+            if (!comment.target_channel_id && availableChannelIds.length > 0) {
               console.log(`⚠️ Legacy comment found without target_channel_id. Using first available account.`);
               youtube = accountMap[availableChannelIds[0]];
             } else {
-              throw new Error(`Authentication token missing or invalid for YouTube channel ${comment.target_channel_id}`);
+              throw new Error(`Authentication token missing or invalid for YouTube channel ${comment.target_channel_id || 'UNKNOWN'}`);
             }
           }
         }
@@ -211,7 +210,7 @@ async function processReplies() {
             await browser.close();
           }
         } else {
-          const ACCESS_TOKEN = process.env.META_PAGE_ACCESS_TOKEN;
+          const ACCESS_TOKEN = (process.env.META_PAGE_ACCESS_TOKEN || '').replace(/^["']|["']$/g, '');
           const BASE_URL = "https://graph.facebook.com/v20.0";
           
           // Facebook uses /comments, Instagram uses /replies

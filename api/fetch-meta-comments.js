@@ -8,9 +8,9 @@ const supabase = createClient(
   process.env.SUPABASE_SERVICE_KEY
 );
 
-const ACCESS_TOKEN = process.env.META_PAGE_ACCESS_TOKEN;
-const PAGE_ID = process.env.META_PAGE_ID;
-const IG_ID = process.env.META_INSTAGRAM_ID;
+const ACCESS_TOKEN = (process.env.META_PAGE_ACCESS_TOKEN || '').replace(/^["']|["']$/g, '');
+const PAGE_ID = (process.env.META_PAGE_ID || '').replace(/^["']|["']$/g, '');
+const IG_ID = (process.env.META_INSTAGRAM_ID || '').replace(/^["']|["']$/g, '');
 const BASE_URL = "https://graph.facebook.com/v20.0";
 
 async function fetchMetaComments() {

@@ -12,13 +12,15 @@ A professional-grade, modular, and idempotent automation suite for cross-platfor
 
 ## Key Features
 
-- ** Multi-Platform Integration:** Unified pipeline for YouTube (Official API), Meta (Graph API), and TikTok (Playwright Automation).
-- ** Context-Aware AI Persona:** Powered by Google Gemini. The bot adopts a human community manager persona, contextually aware of the specific platform's culture and the video's content.
-- ** Security First:** Hardened defense against prompt injection and identity leaks (never admits to being AI).
-- ** Idempotent Queuing:** High-reliability Supabase (PostgreSQL) backend ensures no comment is ever replied to twice.
-- ** Invisible Browser Automation:** Uses Playwright with Stealth plugins to handle TikTok engagement without official API restrictions.
-- ** Real-Time Monitoring:** Beautifully color-coded Discord notifications (Red for YouTube, Blue for Meta, Pink for TikTok).
-- ** CI/CD Optimized:** Fully automated via GitHub Actions with smart caching and rate-limit handling.
+- **Multi-Platform Integration:** Unified pipeline for YouTube (Official API), Meta (Graph API), and TikTok (Playwright Automation).
+- **Creator-First AI Voice:** Powered by Google Gemini. Adopts the authentic, humble, and grateful voice of the individual content creator (using "I", "me", "my" instead of corporate "we/us").
+- **Humble Criticism Handling:** Specialized response routing for complaints or negative comments (such as missing information, unrecommendations, or platform frustrations). Responds with professional courtesy and humility.
+- **Smart Nested Reply Filtering:** Avoids thread spam by skipping nested comments on YouTube unless they explicitly mention or tag the channel name/handle.
+- **Security First:** Hardened defense against prompt injection and identity leaks (never admits to being AI, bans common AI words like "delve", "tapestry", etc.).
+- **Idempotent Queuing:** High-reliability Supabase (PostgreSQL) backend ensures no comment is ever replied to twice.
+- **Invisible Browser Automation:** Uses Playwright with Stealth plugins to handle TikTok engagement without official API restrictions.
+- **Real-Time Monitoring:** Beautifully color-coded Discord notifications (Red for YouTube, Blue for Meta, Pink for TikTok).
+- **CI/CD Optimized:** Fully automated via GitHub Actions with smart caching and rate-limit handling.
 
 ---
 
