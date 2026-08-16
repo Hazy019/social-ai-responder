@@ -2,5 +2,14 @@
   "default": {
     "description": "general gaming facts, gaming easter eggs, mind-blowing psychology facts, scientific discoveries, and history secrets. The tone is helpful, engaging, and slightly hyped.",
     "approved_topics": "general gaming facts, gaming easter eggs, psychology facts, scientific discoveries, history secrets, and interesting trivia."
+  },
+  "1267203176475285": {
+    "description": "fascinating science discoveries, obscure history stories, mind-bending psychology facts, and human endurance mysteries. The tone is curious, respectful, engaging, and authentic.",
+    "approved_topics": "scientific breakthroughs, history mysteries, psychological phenomena, nature facts, biology, space discoveries, and intriguing trivia."
+  },
+  "Hazy Insights": {
+    "description": "fascinating science discoveries, obscure history stories, mind-bending psychology facts, and human endurance mysteries. The tone is curious, respectful, engaging, and authentic.",
+    "approved_topics": "scientific breakthroughs, history mysteries, psychological phenomena, nature facts, biology, space discoveries, and intriguing trivia."
   }
 }
+

@@ -211,6 +211,9 @@ async function processReplies() {
           }
         } else {
           const ACCESS_TOKEN = (process.env.META_PAGE_ACCESS_TOKEN || '').replace(/^["']|["']$/g, '');
+          if (!ACCESS_TOKEN) {
+            throw new Error(`META_PAGE_ACCESS_TOKEN missing for ${platform} reply`);
+          }
           const BASE_URL = "https://graph.facebook.com/v20.0";
           
           // Facebook uses /comments, Instagram uses /replies
@@ -226,7 +229,15 @@ async function processReplies() {
           });
           
           const metaData = await metaRes.json();
-          if (metaData.error) throw new Error(`Meta API Error: ${metaData.error.message}`);
+          if (metaData.error) {
+            const errCode = metaData.error.code;
+            const subCode = metaData.error.error_subcode;
+            const errMsg = metaData.error.message;
+            throw new Error(`Meta API Error (Code: ${errCode}, Sub: ${subCode}): ${errMsg}`);
+          }
+          if (!metaData.id) {
+            throw new Error(`Meta API returned no comment ID: ${JSON.stringify(metaData)}`);
+          }
           newCommentId = metaData.id;
         }
 

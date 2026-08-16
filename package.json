@@ -5,6 +5,7 @@
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
+    "test-fb": "node scratch/test-fb-responder.js",
     "fetch": "node api/fetch-comments.js",
     "fetch-meta": "node api/fetch-meta-comments.js",
     "fetch-tiktok": "node api/fetch-tiktok-comments.js",
