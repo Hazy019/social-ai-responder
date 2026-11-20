@@ -11,7 +11,7 @@ concurrency:
 
 jobs:
   run-bot:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     timeout-minutes: 20
     env:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -41,10 +41,13 @@ jobs:
         run: npm ci # Faster and use lockfile
 
       - name: Install Playwright Chromium
-        run: npx playwright install chromium
+        run: npx playwright install --with-deps chromium
 
       - name: Inject TikTok Cookies
-        run: echo "${{ secrets.TIKTOK_COOKIES }}" > tiktok_cookies.txt
+        env:
+          TIKTOK_COOKIES: ${{ secrets.TIKTOK_COOKIES }}
+        run: |
+          printf '%s\n' "$TIKTOK_COOKIES" > tiktok_cookies.txt
 
       - name: Fetch YouTube Comments
         run: npm run fetch
