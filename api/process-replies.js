@@ -1,4 +1,6 @@
 require('dotenv').config();
+const dns = require('dns');
+dns.setDefaultResultOrder('ipv4first');
 const { google } = require('googleapis');
 const { createClient } = require('@supabase/supabase-js');
 const { GoogleGenerativeAI } = require('@google/generative-ai');
@@ -41,8 +43,54 @@ function parseNetscapeCookies(filePath) {
 // Helper function to pause the script so we don't hit the Gemini API rate limit
 const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
+function isTransientFetchError(err) {
+  if (!err) return false;
+  const text = `${err.message || ''} ${err.details || ''} ${err.cause?.message || ''} ${err.cause?.code || ''}`.toLowerCase();
+  return (
+    text.includes('fetch failed') ||
+    text.includes('econnreset') ||
+    text.includes('etimedout') ||
+    text.includes('enotfound') ||
+    text.includes('eai_again') ||
+    text.includes('enetunreach') ||
+    text.includes('socket hang up') ||
+    text.includes('connect timeout')
+  );
+}
+
+async function withSupabaseRetry(operation, label = 'Supabase query', maxAttempts = 3) {
+  let lastError;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const result = await operation();
+      if (result && result.error) {
+        if (attempt < maxAttempts && isTransientFetchError(result.error)) {
+          const waitMs = attempt * 2000;
+          console.warn(`⚠️ ${label} failed (attempt ${attempt}/${maxAttempts}): ${result.error.message}. Retrying in ${waitMs / 1000}s...`);
+          await delay(waitMs);
+          continue;
+        }
+        return result;
+      }
+      return result;
+    } catch (err) {
+      lastError = err;
+      if (attempt < maxAttempts && isTransientFetchError(err)) {
+        const waitMs = attempt * 2000;
+        console.warn(`⚠️ ${label} threw (attempt ${attempt}/${maxAttempts}): ${err.message}. Retrying in ${waitMs / 1000}s...`);
+        await delay(waitMs);
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw lastError;
+}
+
 // 1. Initialize Clients
-const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_KEY);
+const supabaseUrl = (process.env.SUPABASE_URL || '').trim().replace(/^["']|["']$/g, '');
+const supabaseKey = (process.env.SUPABASE_SERVICE_KEY || '').trim().replace(/^["']|["']$/g, '');
+const supabase = createClient(supabaseUrl, supabaseKey);
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
 async function getAccountMap() {
@@ -84,14 +132,17 @@ async function processReplies() {
     }
 
     // 2. Fetch comments that are ready
-    const { data: pendingComments, error } = await supabase
-      .from('comments_queue')
-      .select('*')
-      .eq('status', 'pending')
-      .lte('scheduled_time', new Date().toISOString())
-      .or('retry_count.lt.3,retry_count.is.null')
-      .order('created_at', { ascending: true }) // Oldest first
-      .limit(100); // Increased to 100 to scale with multiple platforms
+    const { data: pendingComments, error } = await withSupabaseRetry(
+      () => supabase
+        .from('comments_queue')
+        .select('*')
+        .eq('status', 'pending')
+        .lte('scheduled_time', new Date().toISOString())
+        .or('retry_count.lt.3,retry_count.is.null')
+        .order('created_at', { ascending: true }) // Oldest first
+        .limit(100), // Increased to 100 to scale with multiple platforms
+      'Fetch pending comments'
+    );
 
     if (error) throw error;
 
@@ -293,8 +344,10 @@ async function processReplies() {
     await sendDiscordEmbed('✅ Comment Processing Report', `Finished processing batch of comments.`, COLORS.GREEN, fields);
 
   } catch (error) {
-    console.error('❌ Critical System Error:', error.message);
-    await sendDiscordEmbed('🚨 Critical System Error', `Youtube-ai-bot encountered a critical failure.\n**Error:** ${error.message}`, COLORS.RED);
+    const extraDetails = [error.details, error.cause?.code, error.cause?.message].filter(Boolean).join(' | ');
+    const fullMessage = extraDetails ? `${error.message} (${extraDetails})` : error.message;
+    console.error('❌ Critical System Error:', fullMessage);
+    await sendDiscordEmbed('🚨 Critical System Error', `Youtube-ai-bot encountered a critical failure.\n**Error:** ${fullMessage}`, COLORS.RED);
     process.exit(1);
   }
 }
